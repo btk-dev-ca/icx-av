@@ -1,0 +1,14 @@
+# Used by install.sh: builds the image locally instead of pulling it.
+services:
+  icx-av:
+    image: icx-av:${ICXAV_VERSION:-latest}
+    container_name: icx-av
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+    volumes:
+      - /opt/icx-av/data:/data
+    environment:
+      - TZ=Etc/UTC
+      - ICXAV_DEMO_DATA=/data/demo
+      - ICXAV_LISTEN=0.0.0.0

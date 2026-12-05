@@ -1,0 +1,21 @@
+# ICX AV Manager. Paste this into a Portainer stack, Dockge, or save it as
+# docker-compose.yml and run `docker compose up -d`. Then open http://<host>:8088
+services:
+  icx-av:
+    image: ghcr.io/btk-dev-ca/icx-av:latest      # or pin a version, e.g. :0.7.0
+    container_name: icx-av
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+    volumes:
+      - icx-av-data:/data
+      # Prefer a host folder? Use this instead, and first run:
+      #   sudo mkdir -p /opt/icx-av/data && sudo chown 1000:1000 /opt/icx-av/data
+      # - /opt/icx-av/data:/data
+    environment:
+      - TZ=Etc/UTC                  # your time zone, e.g. Europe/Berlin
+      - ICXAV_DEMO_DATA=/data/demo  # the demo switch keeps its state here
+      - ICXAV_LISTEN=0.0.0.0
+
+volumes:
+  icx-av-data:

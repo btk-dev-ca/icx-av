@@ -1,0 +1,58 @@
+# OPTIONAL. Since 0.3.0 switches and accounts are normally added in the web
+# page's Settings tab; you don't need this file. Use it only if you prefer
+# managing switches as a file (they then show as "from config.toml").
+# ICX AV Manager configuration. Copy to config.toml and edit.
+[server]
+listen = "0.0.0.0"
+port = 8088
+data_dir = "/data"            # snapshots, working copy, audit log, known_hosts
+# Login accounts are managed in the Settings tab (stored in data_dir/users.json).
+
+# VLAN ids the port roles use (Home access, Dante primary/secondary, trunks)
+[vlans]
+home = 10
+dante_primary = 169
+dante_secondary = 172
+
+[[switch]]
+id = "core"
+name = "ICX7450-48P core"
+model = "ICX7450-48P"
+source = "ssh"                # ssh | file | sim
+host = "192.0.2.10"           # the switch's management IP
+username = "avmgr"
+password_file = "/data/secrets/core-password"   # or key_file = "/data/keys/id_ed25519"
+# enable_password_file = "/data/secrets/core-enable"
+
+# ---- safety ----
+allow_push = false            # PREVIEW ONLY. Nothing is ever sent except 'show' commands.
+confirm_seconds = 120         # after a push, auto-rollback unless you press Confirm
+protected_ports = ["1/1/47", "1/1/48"]   # path to the management IP: never edited from here
+mgmt_vlan = 10
+router_ports = ["1/1/47", "1/1/48"]      # Health warns if an AV VLAN reaches them
+wifi_ports = ["1/1/9", "1/1/10", "1/1/11", "1/1/12"]
+uplink_ports = ["1/3/1"]                 # inter-switch trunks
+# external_querier_vlans = []            # VLANs whose IGMP querier is another switch
+
+# ---- schedule ----
+poll_seconds = 60             # live port/PoE/LLDP status
+backup_hours = 6              # pull running-config; a snapshot is kept only when it changed
+keep_snapshots = 300
+
+# ---- IGMP for AV VLANs ----
+igmp_query_interval = 30      # Audinate: short query interval
+igmp_version = 2
+
+# A second switch is just another block:
+# [[switch]]
+# id = "studio"
+# name = "ICX7150-12P studio"
+# model = "ICX7150-12P"
+# source = "ssh"
+# host = "TBD"
+# username = "avmgr"
+# password_file = "/data/secrets/studio-password"
+# allow_push = false
+# protected_ports = ["1/3/1"]
+# uplink_ports = ["1/3/1"]
+# external_querier_vlans = [169, 172]   # the 7450 is the querier

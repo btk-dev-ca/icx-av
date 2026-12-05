@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICX AV Manager</title>
+<meta name="color-scheme" content="light dark">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("icxav.theme")||"system"}catch(e){document.documentElement.dataset.theme="system"}</script>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="chrome">
+<header class="top">
+  <div class="brand"><span class="logo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="1.5" y="4" width="13" height="8" rx="2"/><path d="M4.5 7v2M7 7v2M9.5 7v2"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg></span><span class="name">ICX AV Manager</span></div>
+  <button id="swPicker" class="picker" aria-haspopup="menu" aria-expanded="false" title="Choose a switch">
+    <span class="picker-ico"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="6" width="16" height="8" rx="2"/><path d="M5.5 9.5v1M8 9.5v1M10.5 9.5v1"/><circle cx="14.5" cy="10" r=".7" fill="currentColor"/></svg><span id="srcDot" class="dot"></span></span>
+    <span class="picker-txt"><span class="picker-name" id="swName">…</span><span class="picker-sub"><span id="srcPill"></span><span id="readInfo"></span></span></span>
+    <svg class="picker-chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5 6 2l2.5 2.5M3.5 7.5 6 10l2.5-2.5"/></svg>
+  </button>
+  <button id="btnRefresh" class="iconbtn" title="Read the running config again"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg></button>
+  <div class="spacer"></div>
+  <div class="btngroup">
+    <button id="btnUndo" class="iconbtn" title="Undo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5 2.5 6.5l3 3"/><path d="M2.5 6.5h7a4 4 0 0 1 0 8h-2"/></svg></button>
+    <button id="btnRedo" class="iconbtn" title="Redo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 3.5 3 3-3 3"/><path d="M13.5 6.5h-7a4 4 0 0 0 0 8h2"/></svg></button>
+  </div>
+  <button id="pendingPill" class="pill pending" title="Pending changes">No changes</button>
+  <button id="unsavedPill" class="pill pending has hidden" title="The switch's running config has changes that aren't saved to startup-config">Not saved to startup</button>
+  <span id="modeBadge" class="mode"></span>
+  <span id="userChip" class="userchip"></span>
+</header>
+<nav class="tabs"><div class="segtabs">
+  <button data-tab="ports" class="on">Ports</button>
+  <button data-tab="vlans">VLANs</button>
+  <button data-tab="profiles">Profile Manager</button>
+  <button data-tab="poe">PoE</button>
+  <button data-tab="health">Health</button>
+  <button data-tab="changes">Changes <span id="chgCount" class="count"></span></button>
+  <button data-tab="backups">Backups</button>
+  <button data-tab="status">Status</button>
+  <button data-tab="settings">Settings</button>
+</div></nav>
+<div id="banner"></div>
+</div>
+<main>
+  <div id="nodata" class="card nodata-card"></div>
+  <section id="tab-ports" class="tab on">
+    <div class="ports-wrap">
+      <div class="panel-col">
+        <div id="legend" class="legend"></div>
+        <div id="frontPanel" class="front"></div>
+        <p class="muted small">Click a port, shift-click for a range, drag to sweep, ⌘/Ctrl-click to add, click empty space to clear. Click a VLAN above to highlight its members (U = untagged, T = tagged). Amber outline = changed in the working copy, not on the switch yet.</p>
+      </div>
+      <aside id="inspector" class="inspector"></aside>
+    </div>
+  </section>
+  <section id="tab-vlans" class="tab"><div id="vlanView"></div></section>
+  <section id="tab-profiles" class="tab"><div id="profileView"></div></section>
+  <section id="tab-poe" class="tab"><div id="poeView"></div></section>
+  <section id="tab-health" class="tab"><div id="healthView"></div></section>
+  <section id="tab-changes" class="tab"><div id="changesView"></div></section>
+  <section id="tab-backups" class="tab"><div id="backupView"></div></section>
+  <section id="tab-status" class="tab"><div id="statusView"></div></section>
+  <section id="tab-settings" class="tab"><div id="settingsView"></div></section>
+</main>
+<div id="modal" class="modal hidden"><div class="modal-box"><button class="close" id="modalClose">✕</button><div id="modalBody"></div></div></div>
+<div id="toast" class="toast"></div>
+<div id="menu" class="menu hidden" role="menu"></div>
+<div id="login" class="login hidden"><form class="login-box" id="loginForm" autocomplete="on">
+  <div class="brand"><span class="logo"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="1.5" y="4" width="13" height="8" rx="2"/><path d="M4.5 7v2M7 7v2M9.5 7v2"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg></span><span>ICX AV Manager</span></div>
+  <p id="loginIntro" class="muted small"></p>
+  <label>Username<input id="lgUser" name="username" autocomplete="username" required></label>
+  <label>Password<input id="lgPass" name="password" type="password" autocomplete="current-password" required></label>
+  <label id="lgPass2Wrap" class="hidden">Repeat password<input id="lgPass2" type="password" autocomplete="new-password"></label>
+  <button class="btn primary" id="lgGo" type="submit">Log in</button>
+  <p id="lgErr" class="lg-err"></p>
+  <p class="muted small" id="lgVer"></p>
+</form></div>
+<script src="app.js"></script>
+</body>
+</html>
