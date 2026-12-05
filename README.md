@@ -10,7 +10,7 @@ A small self-hosted web app that gives **Ruckus ICX** switches an AV-style contr
 
 ## Quick start (Docker)
 
-Paste this into a **Portainer stack**, **Dockge**, your NAS's Docker UI, or save it as `docker-compose.yml` and run `docker compose up -d`:
+Paste this into a **Portainer stack**, **Dockge**, your Docker host, or save it as `docker-compose.yml` and run `docker compose up -d`:
 
 ```yaml
 services:
