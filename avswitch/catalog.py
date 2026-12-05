@@ -11,6 +11,8 @@ Built-in values come from the vendors' own requirements:
     one IGMP querier per VLAN, short query interval, IGMP v2/v3, EEE off.
   * Q-SYS help "Quality of Service (QoS)": Q-LAN preset PTPv2 46 > audio 34 >
     video 26; PTP and audio strict, video not. IGMPv2 snooping + querier.
+  * ETC Eos "Basic/Advanced Managed Network Requirements" and ENTTEC's sACN /
+    Art-Net notes: snooping + one querier, IGMPv2, EEE/QoS/flow control off.
   * NETGEAR KB 000070430 / 000062313 list the M4250 template names, but NETGEAR
     does not publish their settings.
 
@@ -148,6 +150,25 @@ BUILTIN = [
         "ports": {"trust_dscp": False, "eee_off": True}, "qos": [],
     },
     {
+        "id": "sacn", "label": "Lighting: sACN (E1.31)",
+        "about": "ETC Eos network requirements: IGMP snooping with one querier, IGMPv2 (don't mix "
+                 "versions), query interval 30 s, EEE and QoS off. sACN sends one multicast group "
+                 "per universe from 239.255.0.0/16 (universe 1 = 239.255.0.1), the same range Dante "
+                 "and NDI use, so keep it in its own VLAN. ETC also wants unregistered multicast "
+                 "forwarded for older gateways and flow control off; both are switch-wide on ICX.",
+        "igmp": {"snooping": "querier", "version": 2, "fast_leave": _FL_OFF},
+        "ports": {"trust_dscp": False, "eee_off": True}, "qos": [],
+    },
+    {
+        "id": "artnet", "label": "Lighting: Art-Net",
+        "about": "Art-Net is broadcast by default (ArtPoll always is), so IGMP does little: "
+                 "snooping passive, EEE off (it adds jitter), no QoS. Broadcast Art-Net starts to "
+                 "fail around 40 universes (ENTTEC); above that, set the console to unicast. "
+                 "Usual addressing is 2.x.x.x or 10.x.x.x /8 in a VLAN of its own.",
+        "igmp": {"snooping": "passive", "version": None, "fast_leave": _FL_OFF},
+        "ports": {"trust_dscp": False, "eee_off": True}, "qos": [],
+    },
+    {
         "id": "avb", "label": "AVB / Milan (not supported)", "unsupported": True,
         "about": "AVB needs 802.1AS gPTP, 802.1Qav credit-based shaping and MSRP stream "
                  "reservation in the switch silicon. The ICX 7450 and 7150 have none of these, "
@@ -207,6 +228,7 @@ def is_av(p):
 FAST_LEAVE_MODES = ("off", "v2", "tracking")
 VIDEO_PROFILES = ("dante_video", "ndi", "avoip", "nvx", "sdvoe")
 NO_JUMBO_PROFILES = ("qsys", "qsys_audinate", "aes67", "st2110", "ndi")
+LIGHTING_PROFILES = ("sacn", "artnet")
 
 
 def fast_leave_mode(v):

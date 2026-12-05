@@ -342,11 +342,20 @@ def lint(m, sw):
                 add(f"tag-and-untag-{vid}-{p}", "block", f"{p} is both tagged and untagged in VLAN {vid}", "")
 
     profs = catalog.all_profiles()
+    lx = catalog.LIGHTING_PROFILES
     av_vlans = {vid: v for vid, v in m["vlans"].items()
-                if catalog.is_av(profs.get(v.get("profile"))) or _looks_dante(v)}
+                if catalog.is_av(profs.get(v.get("profile"))) or _looks_dante(v)
+                or v.get("profile") in lx}
     for vid, v in sorted(av_vlans.items(), key=lambda x: int(x[0])):
         label = f"VLAN {vid} ({v['name']})" if v['name'] else f"VLAN {vid}"
-        prof = v.get("profile") if catalog.is_av(profs.get(v.get("profile"))) else "dante"
+        prof = v.get("profile") if (catalog.is_av(profs.get(v.get("profile")))
+                                    or v.get("profile") in lx) else "dante"
+        lighting = prof in lx
+        wants_querier = profs.get(prof, {}).get("igmp", {}).get("snooping") == "querier"
+        if prof == "sacn" and (v.get("dante_net") or _looks_dante(v)):
+            add(f"sacn-dante-{vid}", "warn", f"{label} mixes sACN with Dante",
+                "sACN universes use 239.255.0.0/16, the same range as Dante multicast, so the two "
+                "collide on one VLAN. Give lighting its own VLAN.")
         if v.get("profile") in (None, "none") and _looks_dante(v):
             add(f"profile-{vid}", "info", f"{label} looks like a Dante VLAN but has no AV profile",
                 "Apply the Dante profile so the tool keeps its QoS, IGMP and EEE settings right.",
@@ -356,11 +365,13 @@ def lint(m, sw):
             add(f"snoop-{vid}", "warn", f"IGMP snooping is off on {label}",
                 "Multicast (PTP, mDNS, multicast flows) floods every port in the VLAN.",
                 {"type": "vlan_upsert", "vlan": int(vid), "profile": prof})
-        elif mode == "passive" and vid not in ext_q:
+        elif mode == "passive" and vid not in ext_q and wants_querier:
             add(f"querier-{vid}", "warn", f"No IGMP querier on {label}",
-                "Audinate: one querier per VLAN. With snooping on and no querier, group "
-                "memberships age out and multicast stops or floods. That is usually why "
-                "static groups get added by hand.",
+                ("ETC: one querier per lighting network. Without it, sACN nodes lose their "
+                 "group memberships and stop receiving after a few minutes." if lighting else
+                 "Audinate: one querier per VLAN. With snooping on and no querier, group "
+                 "memberships age out and multicast stops or floods. That is usually why "
+                 "static groups get added by hand."),
                 {"type": "vlan_upsert", "vlan": int(vid), "profile": prof, "querier": True})
         if v["static_groups"]:
             members = set(icx.vlan_members(v))
@@ -392,23 +403,28 @@ def lint(m, sw):
         ee = [p for p in members if p in m["ports"] and m["ports"][p]["eee"]]
         if ee:
             add(f"eee-{vid}", "warn", f"EEE is on for {len(ee)} port(s) in {label}",
-                "Audinate: EEE causes poor sync and dropouts. Ports: " + _plist(ee),
+                ("ETC and ENTTEC: EEE power-state changes add jitter to DMX data. Ports: " if lighting
+                 else "Audinate: EEE causes poor sync and dropouts. Ports: ") + _plist(ee),
                 {"type": "set_ports", "ports": ee, "eee": False})
         rp = [p for p in members if p in router_ports]
         if rp:
             add(f"router-{vid}", "warn", f"{label} is carried to a router port",
-                "AV multicast should stay off the router: it floods the uplink and the router "
-                "gains nothing from it. Router ports are set per switch in Settings. Ports: " + _plist(rp),
+                ("ETC: keep the lighting network separate from the facility network; "
+                 "routing and broadcast/multicast to the router don't belong there." if lighting else
+                 "AV multicast should stay off the router: it floods the uplink and the router "
+                 "gains nothing from it.") + " Router ports are set per switch in Settings. Ports: " + _plist(rp),
                 {"type": "set_ports", "ports": rp, "remove_tagged": [int(vid)]})
         wp = [p for p in members if p in wifi_ports or
               (m["ports"].get(p, {}).get("name", "").upper().startswith("AP"))]
         if wp:
             add(f"wifi-{vid}", "warn", f"{label} is tagged to Wi-Fi APs",
-                "Dante can't run over Wi-Fi, and the AP uplinks get every flooded Dante "
-                "multicast. Ports: " + _plist(wp),
+                ("Lighting data over Wi-Fi drops frames, and the AP uplinks get every "
+                 "broadcast and flooded universe. Ports: " if lighting else
+                 "Dante can't run over Wi-Fi, and the AP uplinks get every flooded Dante "
+                 "multicast. Ports: ") + _plist(wp),
                 {"type": "set_ports", "ports": wp, "remove_tagged": [int(vid)]})
-    # QoS
-    if av_vlans:
+    # QoS (only VLANs that rely on strict queues, i.e. Dante-style audio)
+    if any(profs.get(v.get("profile"), {}).get("qos") or _looks_dante(v) for v in av_vlans.values()):
         mech = g["qos_mechanism"]
         d46 = int(g["dscp_map"].get("46", 5))
         d56 = int(g["dscp_map"].get("56", 7))

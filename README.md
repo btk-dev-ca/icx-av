@@ -57,10 +57,10 @@ Tabs: **Ports · VLANs · Profile Manager · PoE · Health · Changes · Backups
 
 - **Ports.** A front-panel view of every module. Fill colour = untagged VLAN, stripes = tagged, green LED = link, PoE watts, lock = protected, amber outline = edited but not pushed. Click, shift-click, drag or Ctrl/⌘-click to select; set untagged/tagged VLANs, name and admin state. What a VLAN *does* comes from its profile, not from per-port presets.
 - **VLANs.** Every VLAN with its profile, querier candidate tick, members and static groups. Create and delete VLANs. Below it, an M4250-style membership matrix (click cycles · → U → T).
-- **Profile Manager.** Built-in profiles you can clone and edit: Data; Dante; Video + Dante audio (Dante AV); NDI; Q-SYS (Q-LAN preset); Q-SYS (Audinate preset); AES67; ST 2110-30 / RAVENNA; 1G AV-over-IP video; Crestron DM-NVX; SDVoE (10G). Each profile sets IGMP (unmanaged / off / passive / querier, version, fast-leave), member-port rules (trust DSCP, EEE off) and QoS (DSCP → queue, strict or not). Values come from each vendor's own network guide. FastIron's QoS map and scheduler are switch-wide, so the rules of every profile in use are merged and shown at the bottom. **AVB / Milan is listed but refused**: these switches have no 802.1AS / Qav / MSRP hardware.
+- **Profile Manager.** Built-in profiles you can clone and edit: Data; Dante; Video + Dante audio (Dante AV); NDI; Q-SYS (Q-LAN preset); Q-SYS (Audinate preset); AES67; ST 2110-30 / RAVENNA; 1G AV-over-IP video; Crestron DM-NVX; SDVoE (10G); Lighting: sACN (E1.31); Lighting: Art-Net. Each profile sets IGMP (unmanaged / off / passive / querier, version, fast-leave), member-port rules (trust DSCP, EEE off) and QoS (DSCP → queue, strict or not). Values come from each vendor's own network guide. FastIron's QoS map and scheduler are switch-wide, so the rules of every profile in use are merged and shown at the bottom. **AVB / Milan is listed but refused**: these switches have no 802.1AS / Qav / MSRP hardware.
 - **Static groups follow membership** by default: with an AV profile, `multicast static-group` entries are rewritten whenever a port joins or leaves the VLAN. With a working querier you may not need them at all.
 - **PoE.** Budget bar, the three priority groups with "turn group off/on", and a per-port table (on/off, priority, live draw, class). **Power-cycle** is immediate (off, 5 s, on; config unchanged).
-- **Health.** Checks the live config against Audinate's Dante network requirements and the port roles you set: no querier, EEE on a Dante port, ports not trusting DSCP, WRR scheduler, stale static groups, an AV VLAN reaching a router or Wi-Fi port, primary and secondary Dante on one port, querier election across switches. Most findings have a "Fix in working copy" button.
+- **Health.** Checks the live config against Audinate's Dante network requirements and the port roles you set: no querier, EEE on a Dante port, ports not trusting DSCP, WRR scheduler, stale static groups, an AV VLAN reaching a router or Wi-Fi port, primary and secondary Dante on one port, querier election across switches, sACN sharing a VLAN with Dante (both use 239.255.0.0/16). Most findings have a "Fix in working copy" button.
 - **Changes.** The exact CLI it will send, in order, the exact rollback CLI, and what the change would fix or break. Copy or download it and paste it yourself if you prefer.
 - **Backups and recall.** The running config is pulled every 6 h and around every push; a copy is kept only when it changed. Label, pin, view, diff, download, import a pasted config, and **recall** any backup into the working copy. **Scenes** are named working copies you can recall like show files.
 - **Status.** Chassis card (PSUs, fans, temperatures), a read-only command line (any single `show` command; anything else is refused) and the audit log.
@@ -112,6 +112,12 @@ Anything the app doesn't model (spanning tree, LAGs, ACLs, VEs, SNMP…) is left
 - ICX trusts 802.1p by default and Dante only marks DSCP, so every port in a Dante VLAN gets `trust dscp`, including trunks that carry it.
 - IGMP: snooping on, querier candidate on every switch that carries the VLAN; they elect one per VLAN (lowest source address wins) and a candidate takes over on its own if it loses the link.
 - EEE off on every Dante port.
+
+## Lighting notes
+
+- sACN: snooping with one querier per VLAN, IGMPv2, EEE and QoS off (ETC Eos network requirements). Every universe is its own multicast group in 239.255.0.0/16, the same range Dante and NDI use, so give lighting its own VLAN.
+- Art-Net: broadcast by default, so the profile only sets snooping passive and EEE off. Broadcast starts to struggle around 40 universes; above that, set the console to unicast.
+- ETC also asks for unregistered multicast to be forwarded (older gateways don't send joins) and flow control off. Both are switch-wide on ICX, so the app reports rather than changes them.
 
 ## Development
 
