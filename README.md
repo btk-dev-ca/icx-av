@@ -1,5 +1,7 @@
 # ICX AV Manager
 
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-0070ba?logo=paypal&logoColor=white)](https://paypal.me/btkca)
+
 A small self-hosted web app that gives **Ruckus ICX** switches an AV-style control surface, in the spirit of the NETGEAR M4250 AV UI, on hardware you already own. Pick a profile (Dante, Q-SYS, AES67, NDI, ST 2110, AV-over-IP…) for a VLAN, put ports in it, review the exact CLI, push. It talks to the switch over SSH CLI only and never writes anything without your review.
 
 ![Ports](screenshots/ports.png)
@@ -119,7 +121,7 @@ Anything the app doesn't model (spanning tree, LAGs, ACLs, VEs, SNMP…) is left
 
 ## Support
 
-ICX AV Manager is free. If it saved you time, you can [buy me a coffee via PayPal](https://paypal.me/btkca).
+ICX AV Manager is free. If it saved you time, you can [buy me a coffee via PayPal](https://paypal.me/btkca) ☕. GitHub also shows a **Sponsor** button at the top of the repo that points to the same link.
 
 ## Licence
 

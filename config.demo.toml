@@ -1,4 +1,4 @@
-# Demo: a simulated ICX 7450 seeded from sample/icx7450-demo.cfg.
+# Demo: a simulated ICX 7450 seeded from sample/church-demo.cfg.
 # Push works against the simulator so you can try the whole flow safely.
 [server]
 listen = "127.0.0.1"
@@ -6,15 +6,15 @@ port = 8088
 data_dir = "data-demo"
 
 [vlans]
-home = 10
+home = 20
 dante_primary = 169
 dante_secondary = 172
 
 [[switch]]
 id = "core"
-name = "ICX7450-48P core (simulated)"
+name = "ICX7450 Sanctuary"
 source = "sim"
-file = "sample/icx7450-demo.cfg"
+file = "sample/church-demo.cfg"
 allow_push = true
 confirm_seconds = 90
 protected_ports = ["1/1/47", "1/1/48"]
