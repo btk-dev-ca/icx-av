@@ -261,10 +261,17 @@ def conform(m, settings):
             m["ports"][p]["eee"] = False
     # static groups follow VLAN membership
     for vid, v in m["vlans"].items():
+        members = icx.vlan_members(v)
         if v.get("static_auto"):
-            members = icx.vlan_members(v)
             for sg in v["static_groups"]:
                 sg["ports"] = [p for p in members if icx.PORT_RE.match(p)]
+        elif vid != "1" and v["static_groups"]:
+            # manual groups: a port that leaves the VLAN leaves its groups too,
+            # as FastIron does it by itself ("... are not in VLn, removed")
+            mem = set(members)
+            for sg in v["static_groups"]:
+                sg["ports"] = [p for p in sg["ports"] if p in mem]
+            v["static_groups"] = [sg for sg in v["static_groups"] if sg["ports"]]
     # switch-global QoS from the profiles in use
     g = m["globals"]
     if g.get("qos_auto") and enforced:
@@ -552,21 +559,31 @@ def generate(cur, des, fw=None):
     # --- 2. VLAN removals first (a port must leave its old untagged VLAN
     #        before it can join a new one)
     lines = []
+    # FastIron strips a port from the VLAN's static groups when it leaves the
+    # VLAN ("Warning! multicast static-group ethe X are not in VLn, removed"),
+    # even if it comes straight back (untagged -> tagged). A group that should
+    # stay as it is is therefore removed whole while all its ports are still
+    # members, and re-added after the ports are back (section 3).
+    readd = {}
     for vid in sorted(cur["vlans"], key=int):
         a = cur["vlans"][vid]
         # a VLAN that is going away gives up its ports here too, so they are
         # free to join their new VLAN before the 'no vlan' at the end
         b = des["vlans"].get(vid) or {"untagged": [], "tagged": [], "static_groups": []}
         body = []
+        gone_u = [p for p in a["untagged"] if p not in b["untagged"]] if vid != "1" else []
+        gone_t = [p for p in a["tagged"] if p not in b["tagged"]]
+        leaving = set(gone_u) | set(gone_t)
         bsg = {_sgkey(s) for s in b["static_groups"]}
         for sg in a["static_groups"]:
             if _sgkey(sg) not in bsg:
                 body.append("no " + icx.render_static_group(sg))
+            elif leaving & set(sg["ports"]):
+                body.append("no " + icx.render_static_group(sg))
+                readd.setdefault(vid, set()).add(_sgkey(sg))
         if vid != "1":
-            gone_u = [p for p in a["untagged"] if p not in b["untagged"]]
             for chunk in icx.chunk_port_list(gone_u):
                 body.append(f"no untagged {chunk}")
-        gone_t = [p for p in a["tagged"] if p not in b["tagged"]]
         for chunk in icx.chunk_port_list(gone_t):
             body.append(f"no tagged {chunk}")
         if body:
@@ -615,7 +632,7 @@ def generate(cur, des, fw=None):
             body.append("multicast fast-leave-v2" if b["fast_leave"] else "no multicast fast-leave-v2")
         if bool(a.get("tracking")) != bool(b.get("tracking")):
             body.append("multicast tracking" if b.get("tracking") else "no multicast tracking")
-        asg = {_sgkey(s) for s in a["static_groups"]}
+        asg = {_sgkey(s) for s in a["static_groups"]} - readd.get(vid, set())
         for sg in b["static_groups"]:
             if _sgkey(sg) not in asg and sg["ports"]:
                 body.append(icx.render_static_group(sg))

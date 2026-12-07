@@ -203,6 +203,14 @@ class SimSwitch:
                     if bad:
                         return f"Error: ports {' '.join(bad)} are not {t[0]} members of vlan {key}"
                     v[t[0]] = [p for p in lst if p not in ports]
+                    # real FastIron 09.0: "Warning! multicast static-group ethe X are
+                    # not in VLn, removed" -- the port is stripped from every static
+                    # group of the VLAN (an entry left with no ports is assumed gone;
+                    # unverified on hardware)
+                    gone = set(ports)
+                    for sg in v["static_groups"]:
+                        sg["ports"] = [p for p in sg["ports"] if p not in gone]
+                    v["static_groups"] = [sg for sg in v["static_groups"] if sg["ports"]]
                     return ""
                 if t[0] == "untagged":
                     if key == "1":
